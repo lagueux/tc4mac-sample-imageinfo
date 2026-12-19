@@ -74,8 +74,15 @@ public struct ImagePropertiesProvider: ContentProvider {
         }
     }
 
+    /// The host may abandon a request (the user scrolled away, the listing
+    /// changed) and send `cancel`; `PluginServer` then cancels this task. The
+    /// read itself is a header read and too short to need progress, so the
+    /// one place to honour that is before the file is opened: a cancelled
+    /// request throws instead of touching the disk, and the server answers
+    /// `PluginError.cancelled`.
     public func value(of field: FieldID, forFileAt url: URL) async throws -> FieldValue? {
         guard let field = Field(rawValue: field.rawValue) else { return nil }
+        try Task.checkCancellation()
         return Self.read(field, from: url)
     }
 

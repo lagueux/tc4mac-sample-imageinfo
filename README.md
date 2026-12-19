@@ -19,8 +19,13 @@ Then **Configuration ▸ Plugins ▸ Install…** in tc4mac, and switch it on.
 ## What to look at
 
 - `ImagePropertiesProvider.swift` — the fields and how each is read.
-- `main.swift` — the plugin process: the field list once, then one value at
-  a time.
+- `main.swift` — the plugin process, in one call: `PluginServer` from
+  [tc4mac-plugin-sdk](https://github.com/lagueux/tc4mac-plugin-sdk) 3.0.0
+  reads the host's requests, answers `hello`, runs each request
+  concurrently, and handles the host's `cancel`. The sample only hands it
+  the provider.
+
+Built against tc4mac-plugin-sdk 3.0.0 (`from: "3.0.0"` in `Package.swift`).
 
 Three decisions worth copying:
 
@@ -39,6 +44,20 @@ portrait.
 
 A file with no value for a field gets a blank cell, never an error — most
 files are not images.
+
+## Keep-alive and cancel
+
+A content plugin answers one short value at a time, so it has no long work
+to report on. In SDK 3.0.0 `ContentProvider.value` receives no
+`PluginHostServices`, so a content plugin cannot send keep-alive frames
+anyway; a plugin that can (file system `connect`, packer `extract` and
+`pack`) reports through `services.progress?.report(...)` and stops with
+`PluginError.cancelled` when that returns `false` — see the SDK's
+`SamplePluginMemoryFS`.
+
+Cancel does reach this plugin: when the host abandons a request,
+`PluginServer` cancels its task, and `value(of:forFileAt:)` checks for that
+before it opens the file, so an abandoned request costs no disk read.
 
 ## Licence
 
