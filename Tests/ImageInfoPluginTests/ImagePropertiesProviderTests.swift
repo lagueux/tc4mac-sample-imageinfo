@@ -145,3 +145,17 @@ struct ImagePropertiesProviderTests {
         #expect(ImagePropertiesProvider.orientationName(width: 50, height: 50) == "Square")
     }
 }
+
+@Suite("Cancellation")
+struct ImagePropertiesCancellationTests {
+    @Test("a cancelled request stops before reading the file")
+    func cancelled() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("never-read.png")
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await ImagePropertiesProvider().value(
+                of: FieldID(rawValue: "img.width"), forFileAt: url)
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+}
