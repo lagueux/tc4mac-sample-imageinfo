@@ -150,7 +150,10 @@ struct ImagePropertiesProviderTests {
 struct ImagePropertiesCancellationTests {
     @Test("a cancelled request stops before reading the file")
     func cancelled() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("never-read.png")
+        // A real image: without the check this would answer 40, so the
+        // error proves the request stopped before the read.
+        let url = try pngFile(width: 40, height: 30)
+        defer { try? FileManager.default.removeItem(at: url) }
         let task = Task {
             withUnsafeCurrentTask { $0?.cancel() }
             return try await ImagePropertiesProvider().value(
