@@ -6,7 +6,9 @@ import TCPluginSDK
 @testable import ImageInfoKit
 
 /// Drives the same `PluginServer` that `main.swift` runs, over in-memory
-/// pipes, the way the host talks to the plugin process.
+/// pipes, the way the host talks to the plugin process. Every reply is read
+/// before standard input is closed: at end of input the server cancels
+/// whatever is still running, so closing first would race the requests.
 private func exchange(_ requests: [PluginWire.Request]) async throws -> [Int: PluginWire.Response] {
     let toPlugin = Pipe()
     let fromPlugin = Pipe()
@@ -22,27 +24,40 @@ private func exchange(_ requests: [PluginWire.Request]) async throws -> [Int: Pl
         try toPlugin.fileHandleForWriting.write(
             contentsOf: PluginWire.checkedFrame(PluginWire.encode(request)))
     }
+
+    let replies = fromPlugin.fileHandleForReading
+    var responses: [Int: PluginWire.Response] = [:]
+    while responses.count < requests.count {
+        let length = try PluginWire.frameLength(try readExactly(4, from: replies))
+        let response = try PluginWire.decode(
+            PluginWire.Response.self, from: try readExactly(length, from: replies))
+        responses[response.id] = response
+    }
+
     try toPlugin.fileHandleForWriting.close()
     await running.value
     try output.close()
-
-    var bytes = try fromPlugin.fileHandleForReading.readToEnd() ?? Data()
-    var responses: [Int: PluginWire.Response] = [:]
-    while bytes.count >= 4 {
-        let length = try PluginWire.frameLength(bytes.prefix(4))
-        let body = bytes.dropFirst(4).prefix(length)
-        let response = try PluginWire.decode(PluginWire.Response.self, from: Data(body))
-        responses[response.id] = response
-        bytes = Data(bytes.dropFirst(4 + length))
-    }
     return responses
+}
+
+/// Blocks until `count` bytes have arrived; a closed pipe before then fails
+/// the test instead of hanging it.
+private func readExactly(_ count: Int, from handle: FileHandle) throws -> Data {
+    var data = Data()
+    while data.count < count {
+        guard let chunk = try handle.read(upToCount: count - data.count), !chunk.isEmpty else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        data.append(chunk)
+    }
+    return data
 }
 
 private func request<T: Encodable>(_ id: Int, _ method: String, _ value: T) throws -> PluginWire.Request {
     PluginWire.Request(id: id, method: method, payload: try PluginWire.encode(value))
 }
 
-private func pngFile(width: Int, height: Int) throws -> URL {
+func pngFile(width: Int, height: Int) throws -> URL {
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("server-\(UUID().uuidString).png")
     let context = CGContext(
@@ -63,6 +78,7 @@ struct PluginServerContentTests {
         let hello = try PluginWire.decode(PluginWire.Hello.self, from: #require(responses[1]?.payload))
         #expect(hello.id == "com.tc4mac.sample.imageinfo")
         #expect(hello.displayName == "Image properties (sample)")
+        #expect(hello.sdkVersion == PluginWire.sdkVersion)
         #expect(hello.fileSystemCapabilities == nil)
         #expect(hello.packerCapabilities == nil)
     }
