@@ -4,6 +4,9 @@
 
 ### Changed
 
+- `make-plugin.sh` builds `ImageInfo.tc4mplugin` (was `ImageInfo.tcplugin`),
+  the macOS plugin bundle extension since lagueux/tc4mac#572. The icon is
+  now `tc4mplugin.icns`. tc4mac no longer loads or installs a `.tcplugin`.
 - Built against tc4mac-plugin-sdk 3.0.0 (`from: "3.0.0"`).
 - `main.swift` runs the SDK's `PluginServer` instead of its own framing
   loop and request switch. Requests are now served concurrently, and a host

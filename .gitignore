@@ -1,7 +1,7 @@
 .DS_Store
 /.build
 /Packages
-ImageInfo.tcplugin/
+ImageInfo.tc4mplugin/
 
 # Secrets — never commit keys or credentials
 .env
