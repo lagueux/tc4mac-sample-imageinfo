@@ -9,7 +9,7 @@
   - `Sources/ImageInfoKit/ImagePropertiesProvider.swift` — testable library target implementing `ContentProvider` using `ImageIO` header-only reads (no Spotlight dependency, no full pixel decode).
   - `Sources/ImageInfoPlugin/main.swift` — thin executable launching `PluginServer(id: "com.tc4mac.sample.imageinfo", ...).run()`.
   - `Tests/ImageInfoPluginTests/` — Swift Testing suites covering field descriptors, image header parsing, cancellation, and live `PluginServer` wire behavior.
-  - `make-plugin.sh` & `tcplugin.icns` — builds `ImageInfo.tcplugin` with the sealed bundle layout (`Contents/Info.plist`, `Contents/MacOS/ImageInfo`, `Contents/Resources/manifest.json`, `Contents/Resources/tcplugin.icns`), optionally signed via `SIGN_IDENTITY`.
+  - `make-plugin.sh` & `tc4mplugin.icns` — builds `ImageInfo.tc4mplugin` with the sealed bundle layout (`Contents/Info.plist`, `Contents/MacOS/ImageInfo`, `Contents/Resources/manifest.json`, `Contents/Resources/tc4mplugin.icns`), optionally signed via `SIGN_IDENTITY`.
 - **CI:** No `.github/workflows/` are configured in this repository; run `swift test` locally before pushing.
 
 ## Project Links
@@ -23,8 +23,8 @@
 |---|---|
 | Build (debug) | `swift build` |
 | Run full test suite (preflight before push) | `swift test` |
-| Build release `.tcplugin` bundle | `./make-plugin.sh` |
-| Build debug `.tcplugin` bundle | `./make-plugin.sh debug` |
+| Build release `.tc4mplugin` bundle | `./make-plugin.sh` |
+| Build debug `.tc4mplugin` bundle | `./make-plugin.sh debug` |
 | Build and Developer-ID-sign bundle | `SIGN_IDENTITY="Developer ID Application: …" ./make-plugin.sh` |
 
 ## Hard Invariants
@@ -37,4 +37,4 @@
 - **SDK-only dependency and `PluginServer` entry point:** depend only on `tc4mac-plugin-sdk` and Apple system frameworks; keep logic in the testable `ImageInfoKit` library and let `PluginServer` own framing, handshake, dispatch, and cancellation.
 - **Header-only `ImageIO` reads and blank non-image cells:** never depend on Spotlight indexing or decode full pixel buffers; return `nil` (blank cell), never throw an error, for non-image files.
 - **Sortable numeric values and rendered orientation:** preserve numeric values alongside display strings for sorting, derive orientation from EXIF-rendered dimensions, and check task cancellation before opening files.
-- **Sealed bundle and manifest parity:** keep `Contents/Resources/manifest.json` in `make-plugin.sh` and the plugin id (`com.tc4mac.sample.imageinfo`) in `main.swift` in sync; never commit generated `ImageInfo.tcplugin/` bundles.
+- **Sealed bundle and manifest parity:** keep `Contents/Resources/manifest.json` in `make-plugin.sh` and the plugin id (`com.tc4mac.sample.imageinfo`) in `main.swift` in sync; never commit generated `ImageInfo.tc4mplugin/` bundles.

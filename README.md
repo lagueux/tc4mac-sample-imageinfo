@@ -14,7 +14,9 @@ plugin — see the Markdown sample.)
 ./make-plugin.sh
 ```
 
-Then **Configuration ▸ Plugins ▸ Install…** in tc4mac, and switch it on.
+It builds `ImageInfo.tc4mplugin`, the macOS plugin bundle. Then
+**Configuration ▸ Plugins ▸ Install…** in tc4mac, choose
+`ImageInfo.tc4mplugin`, and switch it on.
 
 ## What to look at
 
